@@ -7,14 +7,14 @@ use whowoke::report::{self, Lang};
 const HELP: &str = "\
 whowoke: tells what woke this computer up
 
-  whowoke [--days N] [--json] [--lang en|tr]
+  whowoke [--days N] [--json] [--lang en|tr|de]
   whowoke --file events.xml [--utc]
 
   --days N     how far to look back, 14 if not given
   --file F     read a file that was saved with wevtutil or the Event Viewer (XML)
   --utc        show times in UTC
   --json       for programs
-  --lang L     en or tr, otherwise the language of Windows
+  --lang L     en, tr or de; default: tr on Turkish Windows, otherwise en
   --version
 
 It only reads. Nothing is changed, and it needs no administrator.
@@ -42,7 +42,8 @@ fn options(mut args: impl Iterator<Item = String>) -> Result<Option<Options>, St
                 options.lang = Some(match value()?.as_str() {
                     "en" => Lang::En,
                     "tr" => Lang::Tr,
-                    other => return Err(format!("--lang: {other} is not en or tr")),
+                    "de" => Lang::De,
+                    other => return Err(format!("--lang: {other} is not en, tr or de")),
                 })
             }
             "--json" => options.json = true,

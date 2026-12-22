@@ -12,7 +12,7 @@ pub const ALONE: char = '!';
 const NOTHING: char = '\u{b7}';
 
 /// `wakes` in local time. Days without any sleep are left out.
-pub fn draw(wakes: &[Wake], turkish: bool) -> String {
+pub fn draw(wakes: &[Wake], dotted_date: bool) -> String {
     let mut days: std::collections::BTreeMap<i64, [char; 48]> = std::collections::BTreeMap::new();
     let mut put = |second: i64, mark: char| {
         let row = days.entry(second.div_euclid(DAY)).or_insert([NOTHING; 48]);
@@ -41,7 +41,7 @@ pub fn draw(wakes: &[Wake], turkish: bool) -> String {
     }
     out.push_str(&format!("{:12}{:<12}{:<12}{:<12}{}\n", "", "00", "06", "12", "18"));
     for (day, row) in &days {
-        out.push_str(&format!("{:12}{}\n", time::day(day * DAY, turkish), row.iter().collect::<String>()));
+        out.push_str(&format!("{:12}{}\n", time::day(day * DAY, dotted_date), row.iter().collect::<String>()));
     }
     out
 }

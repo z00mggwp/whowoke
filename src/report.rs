@@ -9,40 +9,43 @@ use crate::time;
 pub enum Lang {
     En,
     Tr,
+    De,
 }
 
 impl Lang {
-    fn pick<'a>(self, en: &'a str, tr: &'a str) -> &'a str {
-        if self == Lang::Tr {
-            tr
-        } else {
-            en
+    fn pick<'a>(self, en: &'a str, tr: &'a str, de: &'a str) -> &'a str {
+        match self {
+            Lang::En => en,
+            Lang::Tr => tr,
+            Lang::De => de,
         }
     }
 }
 
 pub fn sentence(cause: &Cause, lang: Lang) -> String {
     let name = cause.name();
-    let with = |en: &str, tr: &str| lang.pick(en, tr).replace("{}", name);
+    let with = |en: &str, tr: &str, de: &str| lang.pick(en, tr, de).replace("{}", name);
     match cause {
-        Cause::PowerButton => with("the power button", "güç düğmesi"),
-        Cause::SleepButton => with("the sleep button", "uyku düğmesi"),
-        Cause::Lid => with("the lid was opened", "kapak açıldı"),
-        Cause::Keyboard => with("the keyboard", "klavye"),
-        Cause::Mouse => with("the mouse", "fare"),
-        Cause::Person => with("a person at the computer", "bilgisayarın başındaki biri"),
-        Cause::Charger => with("the charger was plugged in or out", "şarj aleti takıldı ya da çıkarıldı"),
-        Cause::Remote => with("a remote connection", "uzak bağlantı"),
-        Cause::Network(_) => with("the network adapter: {}", "ağ kartı: {}"),
-        Cause::Usb(_) => with("something on USB: {}", "USB'deki bir aygıt: {}"),
-        Cause::Device(_) => with("a device: {}", "bir aygıt: {}"),
-        Cause::Update(_) => with("Windows Update", "Windows Update"),
-        Cause::Task(_) => with("the scheduled task {}", "zamanlanmış görev {}"),
-        Cause::Timer(_) if name.is_empty() => with("a timer, its owner is not recorded", "bir zamanlayıcı, sahibi kayıtlı değil"),
-        Cause::Timer(_) => with("a timer of {}", "{} programının zamanlayıcısı"),
-        Cause::Hibernate => with("only to go on into hibernation", "yalnızca hazırda bekletmeye geçmek için"),
-        Cause::Other(_) => with("Windows calls it \"{}\"", "Windows'un verdiği ad: \"{}\""),
-        Cause::Unknown => with("Windows did not record it", "Windows nedenini kaydetmemiş"),
+        Cause::PowerButton => with("the power button", "güç düğmesi", "die Ein/Aus-Taste"),
+        Cause::SleepButton => with("the sleep button", "uyku düğmesi", "die Energiespartaste"),
+        Cause::Lid => with("the lid was opened", "kapak açıldı", "der Deckel wurde geöffnet"),
+        Cause::Keyboard => with("the keyboard", "klavye", "die Tastatur"),
+        Cause::Mouse => with("the mouse", "fare", "die Maus"),
+        Cause::Person => with("a person at the computer", "bilgisayarın başındaki biri", "jemand am Computer"),
+        Cause::Charger => with("the charger was plugged in or out", "şarj aleti takıldı ya da çıkarıldı", "das Netzteil wurde angeschlossen oder abgezogen"),
+        Cause::Remote => with("a remote connection", "uzak bağlantı", "eine Remoteverbindung"),
+        Cause::Network(_) => with("the network adapter: {}", "ağ kartı: {}", "der Netzwerkadapter: {}"),
+        Cause::Usb(_) => with("something on USB: {}", "USB'deki bir aygıt: {}", "ein USB-Gerät: {}"),
+        Cause::Device(_) => with("a device: {}", "bir aygıt: {}", "ein Gerät: {}"),
+        Cause::Update(_) => "Windows Update".to_string(),
+        Cause::Task(_) => with("the scheduled task {}", "zamanlanmış görev {}", "die geplante Aufgabe {}"),
+        Cause::Timer(_) if name.is_empty() => {
+            with("a timer, its owner is not recorded", "bir zamanlayıcı, sahibi kayıtlı değil", "ein Zeitgeber, dessen Besitzer nicht aufgezeichnet wurde")
+        }
+        Cause::Timer(_) => with("a timer of {}", "{} programının zamanlayıcısı", "ein Zeitgeber von {}"),
+        Cause::Hibernate => with("only to go on into hibernation", "yalnızca hazırda bekletmeye geçmek için", "nur zum Wechsel in den Ruhezustand"),
+        Cause::Other(_) => with("Windows calls it \"{}\"", "Windows'un verdiği ad: \"{}\"", "Windows nennt es „{}“"),
+        Cause::Unknown => with("Windows did not record it", "Windows nedenini kaydetmemiş", "Windows hat die Ursache nicht aufgezeichnet"),
     }
 }
 
@@ -60,6 +63,7 @@ pub fn advice(cause: &Cause, lang: Lang) -> Option<(String, Vec<String>)> {
             lang.pick(
                 "Set the active hours in Settings > Windows Update > Advanced options. To stop all timers from waking the computer, your own alarms included:",
                 "Ayarlar > Windows Update > Gelişmiş seçenekler bölümünden etkin saatleri ayarla. Kendi alarmların dahil bütün zamanlayıcıların uyandırmasını kapatmak için:",
+                "Legen Sie die Nutzungszeit in den erweiterten Einstellungen von Windows Update fest. Wenn Sie das Aufwecken durch alle Zeitgeber unterbinden möchten, auch durch Ihre eigenen Alarme, verwenden Sie diese Befehle:",
             ),
             timers(),
         ),
@@ -70,6 +74,7 @@ pub fn advice(cause: &Cause, lang: Lang) -> Option<(String, Vec<String>)> {
                 lang.pick(
                     "Take the right to wake the computer away from this task. It still runs when the computer is on. In PowerShell as administrator:",
                     "Bu görevin bilgisayarı uyandırma iznini kaldır. Bilgisayar açıkken yine çalışır. Yönetici PowerShell'de:",
+                    "Entziehen Sie dieser Aufgabe die Berechtigung, den Computer aufzuwecken. Wenn er eingeschaltet ist, läuft die Aufgabe weiterhin. In PowerShell als Administrator:",
                 ),
                 vec![
                     format!("$t = Get-ScheduledTask -TaskPath {} -TaskName {}", quote(&format!("{folder}\\")), quote(name)),
@@ -82,6 +87,7 @@ pub fn advice(cause: &Cause, lang: Lang) -> Option<(String, Vec<String>)> {
             lang.pick(
                 "Look in the settings of that program first. This lists the timers that are set now (as administrator):",
                 "Önce o programın ayarlarına bak. Şu anda kurulu zamanlayıcıları bu komut listeler (yönetici olarak):",
+                "Prüfen Sie zuerst die Einstellungen des Programms. Dieser Befehl listet die derzeit aktiven Zeitgeber auf (als Administrator):",
             ),
             vec!["powercfg /waketimers".to_string()],
         ),
@@ -89,6 +95,7 @@ pub fn advice(cause: &Cause, lang: Lang) -> Option<(String, Vec<String>)> {
             lang.pick(
                 "Device Manager > this adapter > Power Management > only a magic packet may wake the computer. Or forbid it completely (as administrator):",
                 "Aygıt Yöneticisi > bu kart > Güç Yönetimi > yalnızca sihirli paket uyandırabilsin. Ya da tümden kapat (yönetici olarak):",
+                "Im Geräte-Manager können Sie in der Energieverwaltung dieses Adapters festlegen, dass nur ein Magic Packet den Computer aufwecken darf. Oder deaktivieren Sie das Aufwecken ganz (als Administrator):",
             ),
             vec![disable(name)],
         ),
@@ -96,11 +103,16 @@ pub fn advice(cause: &Cause, lang: Lang) -> Option<(String, Vec<String>)> {
             lang.pick(
                 "The first command lists what may wake the computer, the second forbids it for one of them (as administrator):",
                 "İlk komut neyin uyandırabildiğini listeler, ikincisi seçtiğin aygıta bunu yasaklar (yönetici olarak):",
+                "Der erste Befehl listet Geräte auf, die den Computer aufwecken dürfen. Der zweite entzieht einem Gerät diese Berechtigung (als Administrator):",
             ),
             vec!["powercfg /devicequery wake_armed".to_string(), disable("NAME")],
         ),
         Cause::Device(name) => (
-            lang.pick("Forbid it for this device (as administrator):", "Bu aygıta yasakla (yönetici olarak):"),
+            lang.pick(
+                "Forbid it for this device (as administrator):",
+                "Bu aygıta yasakla (yönetici olarak):",
+                "Entziehen Sie diesem Gerät die Berechtigung zum Aufwecken (als Administrator):",
+            ),
             vec![disable(name)],
         ),
         _ => return None,
@@ -114,7 +126,7 @@ fn disable(name: &str) -> String {
 
 fn length(seconds: i64, lang: Lang) -> String {
     let minutes = seconds / 60;
-    let (hour, minute) = (lang.pick("h", "sa"), lang.pick("min", "dk"));
+    let (hour, minute) = (lang.pick("h", "sa", "Std."), lang.pick("min", "dk", "Min."));
     match (minutes / 60, minutes % 60) {
         (0, m) => format!("{m} {minute}"),
         (h, 0) => format!("{h} {hour}"),
@@ -124,38 +136,39 @@ fn length(seconds: i64, lang: Lang) -> String {
 
 /// `wakes` in local time, oldest first.
 pub fn text(wakes: &[Wake], armed: &[String], lang: Lang) -> String {
-    let turkish = lang == Lang::Tr;
+    let dotted_date = lang != Lang::En;
     let mut out = String::new();
     if wakes.is_empty() {
         out.push_str(lang.pick(
             "No wake-ups are recorded in this time. A computer that is shut down or never sleeps has none.\n",
             "Bu sürede kayıtlı uyanma yok. Kapatılan ya da hiç uyumayan bilgisayarda kayıt olmaz.\n",
+            "Für diesen Zeitraum sind keine Aufwachvorgänge aufgezeichnet. Ein ausgeschalteter oder nie in den Schlafmodus versetzter Computer wacht nicht auf.\n",
         ));
     } else {
-        out.push_str(&chart::draw(wakes, turkish));
+        out.push_str(&chart::draw(wakes, dotted_date));
         out.push_str(&format!(
             "\n{} {}   {} {}   {} {}\n\n",
             chart::ASLEEP,
-            lang.pick("asleep", "uykuda"),
+            lang.pick("asleep", "uykuda", "im Schlafmodus"),
             chart::BY_HAND,
-            lang.pick("woke up", "uyandı"),
+            lang.pick("woke up", "uyandı", "aufgewacht"),
             chart::ALONE,
-            lang.pick("woke up by itself", "kendi kendine uyandı"),
+            lang.pick("woke up by itself", "kendi kendine uyandı", "von selbst aufgewacht"),
         ));
         for wake in wakes {
             let slept = wake.slept.map(|slept| wake.woke - slept).filter(|&s| s >= 0);
             let after = slept.map_or(String::new(), |s| {
                 let s = length(s, lang);
-                if turkish {
-                    format!(" ({s} uykudan sonra)")
-                } else {
-                    format!(" (after {s} of sleep)")
+                match lang {
+                    Lang::En => format!(" (after {s} of sleep)"),
+                    Lang::Tr => format!(" ({s} uykudan sonra)"),
+                    Lang::De => format!(" (nach {s} Schlaf)"),
                 }
             });
             out.push_str(&format!(
                 "{} {} {}  {}{after}\n",
                 if wake.alone() { chart::ALONE } else { ' ' },
-                time::day(wake.woke, turkish),
+                time::day(wake.woke, dotted_date),
                 time::clock(wake.woke),
                 sentence(&wake.cause, lang),
             ));
@@ -164,7 +177,11 @@ pub fn text(wakes: &[Wake], armed: &[String], lang: Lang) -> String {
         out.push_str(&verdict(wakes, lang));
     }
     if !armed.is_empty() {
-        out.push_str(lang.pick("\nThese devices may wake the computer now:\n", "\nŞu anda bilgisayarı uyandırabilen aygıtlar:\n"));
+        out.push_str(lang.pick(
+            "\nThese devices may wake the computer now:\n",
+            "\nŞu anda bilgisayarı uyandırabilen aygıtlar:\n",
+            "\nDiese Geräte dürfen den Computer derzeit aufwecken:\n",
+        ));
         for name in armed {
             out.push_str(&format!("  {name}\n"));
         }
@@ -175,7 +192,13 @@ pub fn text(wakes: &[Wake], armed: &[String], lang: Lang) -> String {
 fn verdict(wakes: &[Wake], lang: Lang) -> String {
     let alone: Vec<&Wake> = wakes.iter().filter(|wake| wake.alone()).collect();
     if alone.is_empty() {
-        return lang.pick("It never woke up by itself in this time.\n", "Bu sürede hiç kendi kendine uyanmadı.\n").to_string();
+        return lang
+            .pick(
+                "It never woke up by itself in this time.\n",
+                "Bu sürede hiç kendi kendine uyanmadı.\n",
+                "Der Computer ist in diesem Zeitraum nie von selbst aufgewacht.\n",
+            )
+            .to_string();
     }
     let mut groups: Vec<(&Cause, usize)> = Vec::new();
     for wake in &alone {
@@ -185,10 +208,10 @@ fn verdict(wakes: &[Wake], lang: Lang) -> String {
         }
     }
     groups.sort_by_key(|group| std::cmp::Reverse(group.1));
-    let mut out = if lang == Lang::Tr {
-        format!("{} uyanmanın {} tanesi kendi kendine oldu.\n", wakes.len(), alone.len())
-    } else {
-        format!("{} of {} wake-ups happened by themselves.\n", alone.len(), wakes.len())
+    let mut out = match lang {
+        Lang::En => format!("{} of {} wake-ups happened by themselves.\n", alone.len(), wakes.len()),
+        Lang::Tr => format!("{} uyanmanın {} tanesi kendi kendine oldu.\n", wakes.len(), alone.len()),
+        Lang::De => format!("Von selbst aufgewacht: {} von {} Mal.\n", alone.len(), wakes.len()),
     };
     for (cause, count) in groups {
         out.push_str(&format!("\n{count}x {}\n", sentence(cause, lang)));
@@ -240,5 +263,17 @@ pub fn json(wakes: &[Wake]) -> String {
         "[]\n".to_string()
     } else {
         format!("[\n{}\n]\n", rows.join(",\n"))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn german_empty_report_and_armed_devices() {
+        let out = text(&[], &["Beispielgerät".to_string()], Lang::De);
+        assert!(out.starts_with("Für diesen Zeitraum sind keine Aufwachvorgänge aufgezeichnet."));
+        assert!(out.contains("Diese Geräte dürfen den Computer derzeit aufwecken:\n  Beispielgerät\n"));
     }
 }

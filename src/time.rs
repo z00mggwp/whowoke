@@ -44,9 +44,9 @@ pub fn clock(seconds: i64) -> String {
 }
 
 /// `22.12.2026` or `2026-12-22`
-pub fn day(seconds: i64, turkish: bool) -> String {
+pub fn day(seconds: i64, dotted_date: bool) -> String {
     let (y, m, d) = date(seconds.div_euclid(86_400));
-    if turkish {
+    if dotted_date {
         format!("{d:02}.{m:02}.{y}")
     } else {
         format!("{y}-{m:02}-{d:02}")

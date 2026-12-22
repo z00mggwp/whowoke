@@ -53,6 +53,29 @@ fn speaks_turkish() {
 }
 
 #[test]
+fn speaks_german() {
+    let out = text(&[&WEEK[..], &["--lang", "de"]].concat());
+    for part in [
+        "! 15.12.2026 03:12  Windows Update (nach 4 Std. 32 Min. Schlaf)",
+        "  15.12.2026 07:30  die Ein/Aus-Taste (nach 3 Std. 45 Min. Schlaf)",
+        "Von selbst aufgewacht: 5 von 10 Mal.",
+        "Entziehen Sie dieser Aufgabe die Berechtigung",
+        "░ im Schlafmodus",
+    ] {
+        assert!(out.contains(part), "missing {part:?} in\n{out}");
+    }
+    let row = out.lines().find(|line| line.starts_with("16.12.2026")).unwrap();
+    assert_eq!(row.chars().skip(12).count(), 48);
+}
+
+#[test]
+fn german_does_not_localize_json() {
+    let en = text(&[&WEEK[..], &["--json", "--lang", "en"]].concat());
+    let de = text(&[&WEEK[..], &["--json", "--lang", "de"]].concat());
+    assert_eq!(de, en);
+}
+
+#[test]
 fn writes_json() {
     let out = text(&[&WEEK[..], &["--json"]].concat());
     assert!(out.contains(
