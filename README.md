@@ -61,6 +61,7 @@ Download `whowoke.exe` from [Releases](https://github.com/z00mggwp/whowoke/relea
 | `whowoke --days 60` | further back |
 | `whowoke --json` | for scripts |
 | `whowoke --lang tr` | Turkish, chosen by itself on a Turkish Windows |
+| `whowoke --lang de` | German text report, with dates such as `22.12.2026` |
 | `whowoke --file events.xml` | the log of another computer |
 
 To save the log of another computer:
