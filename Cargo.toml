@@ -1,0 +1,23 @@
+[package]
+name = "whowoke"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.74"
+license = "MIT"
+description = "Tells what woke your Windows computer up, and how to stop it"
+repository = "https://github.com/z00mggwp/whowoke"
+
+[lib]
+name = "whowoke"
+path = "src/lib.rs"
+
+[[bin]]
+name = "whowoke"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

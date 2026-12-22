@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*.*.*']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal -c clippy
+      - run: cargo +stable test --locked
+      - run: cargo +stable clippy --all-targets -- -D warnings
+
+  oldest-rust:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install 1.74 --profile minimal
+      - run: cargo +1.74 build --locked
+
+  program:
+    runs-on: windows-latest
+    env:
+      RUSTFLAGS: -C target-feature=+crt-static
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo build --release --locked
+      - run: |
+          $ErrorActionPreference = 'Stop'
+          Copy-Item target/release/whowoke.exe .
+          ./whowoke.exe --version
+          ./whowoke.exe --lang en
+          ./whowoke.exe --file tests/data/week.xml --utc --lang en
+          wevtutil epl System log.evtx
+          wevtutil qe log.evtx /lf:true /f:xml /uni:true "/q:*[System[(EventID=1)]]" /c:5 | Out-File -Encoding unicode saved.xml
+          ./whowoke.exe --file saved.xml --json
+          if ($LASTEXITCODE) { exit 1 }
+      - uses: actions/upload-artifact@v4
+        with: {name: whowoke, path: whowoke.exe}
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [test, oldest-rust, program]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {path: dist, merge-multiple: true}
+      - run: cd dist && sha256sum whowoke.exe > whowoke.exe.sha256 && gh release create "$GITHUB_REF_NAME" ./* --title "$GITHUB_REF_NAME" --notes "Download whowoke.exe and run it in a terminal. See the README."
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
