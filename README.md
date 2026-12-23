@@ -1,3 +1,5 @@
+> **Note:** This project is no longer actively developed. The code and releases stay available.
+
 # whowoke
 
 Your computer was asleep. At three in the morning it is on, with the fans running. `whowoke` tells you what woke it up and how to stop that.
