@@ -51,6 +51,13 @@ Your computer was asleep. At three in the morning it is on, with the fans runnin
 
 This is the made-up week from `tests/data`. One file of a few hundred kilobytes for Windows 10 and 11, no installation, no administrator. It only reads the event log and changes nothing: the commands it prints are for you to run, or not.
 
+With [Scoop](https://scoop.sh):
+
+```
+scoop bucket add z00 https://github.com/z00mggwp/scoop-bucket
+scoop install z00/whowoke
+```
+
 ## Use
 
 Download `whowoke.exe` from [Releases](https://github.com/z00mggwp/whowoke/releases) and run it in a terminal.
